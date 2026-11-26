@@ -21,6 +21,11 @@ from pathlib import Path
 REPO = os.environ.get('LARVA_RIG_REPO', 'Katchaniii/larva-nociception-rig')
 BRANCH = os.environ.get('LARVA_RIG_BRANCH', 'main')
 BASE = Path(__file__).resolve().parent
+for _s in (sys.stdout, sys.stderr):  # Windows の既定の文字コードでも日本語の表示で止まらないように
+    try:
+        _s.reconfigure(errors='replace')
+    except (AttributeError, ValueError):
+        pass
 VERSION_FILE = BASE / 'VERSION.txt'
 KEEP = {'VERSION.txt', 'data', '.previous', '__pycache__'}  # 入れ替えない物
 

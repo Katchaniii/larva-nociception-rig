@@ -28,6 +28,11 @@ import yaml
 VERSION = '1.1.0'
 BASE = Path(__file__).resolve().parent
 APP_NAME = 'LarvaRig'
+for _s in (sys.stdout, sys.stderr):  # Windows の既定の文字コードでも日本語の表示で止まらないように
+    try:
+        _s.reconfigure(errors='replace')
+    except (AttributeError, ValueError):
+        pass
 # 準備のファイル（windows_setup）が ffmpeg を app の隣に置く。あればそれを先に使う。
 for _ff in (BASE.parent / 'ffmpeg' / 'bin', BASE / 'ffmpeg' / 'bin'):
     if (_ff / ('ffmpeg.exe' if os.name == 'nt' else 'ffmpeg')).exists():

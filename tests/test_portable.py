@@ -97,10 +97,10 @@ class UpdateTests(unittest.TestCase):
             (base / 'data').mkdir(); (base / 'data' / 'x.mkv').write_text('video')
             changed = u.install(fake_zip({'recorder.py': 'new', 'requirements.txt': 'a', 'tests/t.py': ''}), 'c0ffee', base)
             self.assertFalse(changed)
-            self.assertEqual((base / 'recorder.py').read_text(), 'new')
-            self.assertEqual((base / 'data' / 'x.mkv').read_text(), 'video')
-            self.assertEqual((base / '.previous' / 'recorder.py').read_text(), 'old')
-            self.assertEqual((base / 'VERSION.txt').read_text().strip(), 'c0ffee')
+            self.assertEqual((base / 'recorder.py').read_text(encoding='utf-8'), 'new')
+            self.assertEqual((base / 'data' / 'x.mkv').read_text(encoding='utf-8'), 'video')
+            self.assertEqual((base / '.previous' / 'recorder.py').read_text(encoding='utf-8'), 'old')
+            self.assertEqual((base / 'VERSION.txt').read_text(encoding='utf-8').strip(), 'c0ffee')
             self.assertTrue(u.install(fake_zip({'recorder.py': 'v3', 'requirements.txt': 'b'}), 'beef', base))
 
     def test_wrong_zip_is_refused(self):
@@ -108,7 +108,7 @@ class UpdateTests(unittest.TestCase):
             (Path(tmp) / 'recorder.py').write_text('old')
             with self.assertRaises(RuntimeError):
                 u.install(fake_zip({'README.md': 'x'}), 'x', Path(tmp))
-            self.assertEqual((Path(tmp) / 'recorder.py').read_text(), 'old')
+            self.assertEqual((Path(tmp) / 'recorder.py').read_text(encoding='utf-8'), 'old')
 
     def test_offline_keeps_current(self):
         with patch.object(u, 'latest_commit', side_effect=OSError('offline')), \

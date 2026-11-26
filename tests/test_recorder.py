@@ -1,6 +1,7 @@
 """実際に動画を保存し、フレーム・時刻・センサーの対応を検証する。"""
 import argparse
 import csv
+import itertools
 import datetime as dt
 import json
 from pathlib import Path
@@ -46,10 +47,10 @@ class RecorderTests(unittest.TestCase):
         for e in presses:
             self.assertIsNotNone(e['camera_frame'])
             self.assertLess(abs(e['frame_time_delta_ms']), 1000 / 30)
-        public = path.with_suffix('.json').read_text()
+        public = path.with_suffix('.json').read_text(encoding='utf-8')
         self.assertNotIn('secret-a', public)
         self.assertNotIn('secret-b', public)
-        key = json.loads((self.root / 'keys' / f'{self.date}.json').read_text())
+        key = json.loads((self.root / 'keys' / f'{self.date}.json').read_text(encoding='utf-8'))
         self.assertEqual(key[meta['genotype_code']], 'secret-a')
         self.assertEqual(r.next_larva(self.root, self.date), 2)
         with self.assertRaises(FileExistsError):
@@ -88,7 +89,7 @@ class RecorderTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'camera disconnected'):
                 r.record(self.args, self.info, 1)
         path = next((self.root / 'raw' / self.date).glob('*.json'))
-        self.assertEqual(json.loads(path.read_text())['status'], 'error')
+        self.assertEqual(json.loads(path.read_text(encoding='utf-8'))['status'], 'error')
         self.assertEqual(r.next_larva(self.root, self.date), 2)
 
     def test_interrupt_finalizes(self):
@@ -96,14 +97,14 @@ class RecorderTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, '中断'):
                 r.record(self.args, self.info, 1)
         path = next((self.root / 'raw' / self.date).glob('*.json'))
-        self.assertEqual(json.loads(path.read_text())['status'], 'error')
+        self.assertEqual(json.loads(path.read_text(encoding='utf-8'))['status'], 'error')
 
     def test_encoder_failure_leaves_error(self):
         with patch.object(r.Encoder, 'submit', side_effect=RuntimeError('disk full')):
             with self.assertRaisesRegex(RuntimeError, 'disk full'):
                 r.record(self.args, self.info, 1)
         path = next((self.root / 'raw' / self.date).glob('*.json'))
-        self.assertEqual(json.loads(path.read_text())['status'], 'error')
+        self.assertEqual(json.loads(path.read_text(encoding='utf-8'))['status'], 'error')
 
     def test_queue_loss_is_reported(self):
         self.args.duration = .25
@@ -170,7 +171,7 @@ class RecorderTests(unittest.TestCase):
             def getBackendName(self): return 'fake'
             def read(self): return True, np.zeros((1080, 1920, 3), np.uint8)
             def release(self): pass
-        stamps = iter(i / 30 for i in range(48))
+        stamps = (i / 30 for i in itertools.count())  # ほかのスレッドも時刻を読むので尽きないように
         with patch.object(r.cv2, 'VideoCapture', side_effect=lambda *a: Camera()), patch.object(r.time, 'monotonic', side_effect=lambda: next(stamps)):
             source = r.Source()
         self.assertEqual(source.fps, 30)
