@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+data/
+keys/
+**/keys/
+VERSION.txt
+.previous/
+*.asf
+*.avi
+*.mp4
+*.mov
+*.mkv
+*.npz

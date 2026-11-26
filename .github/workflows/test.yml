@@ -1,0 +1,61 @@
+name: test
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup exactly as users do (windows_setup.bat)
+        shell: cmd
+        run: windows_setup.bat -NoPause -NoShortcut
+      - name: Unit and GUI tests with the installed Python
+        shell: pwsh
+        run: |
+          $LR = "$env:LOCALAPPDATA\LarvaRig"
+          $env:PATH = "$LR\ffmpeg\bin;$env:PATH"
+          & "$LR\venv\Scripts\python.exe" -m unittest discover -s tests -t . -v
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Capture device listing does not crash (no camera on the runner)
+        shell: pwsh
+        run: |
+          $LR = "$env:LOCALAPPDATA\LarvaRig"
+          $env:PATH = "$LR\ffmpeg\bin;$env:PATH"
+          & "$LR\venv\Scripts\python.exe" -c "import recorder as r; import subprocess; out = subprocess.run(['ffmpeg','-hide_banner','-list_devices','true','-f','dshow','-i','dummy'],capture_output=True,text=True).stderr; print(out); print('devices:', r.dshow_video_devices(out))"
+      - name: Self-update from GitHub, then a headless recording from the installed app
+        shell: cmd
+        env:
+          NOCI_ROOT: ${{ runner.temp }}\noci-test
+        run: |
+          set "LR=%LOCALAPPDATA%\LarvaRig"
+          set "PATH=%LR%\ffmpeg\bin;%PATH%"
+          "%LR%\venv\Scripts\python.exe" -I "%LR%\app\update.py" || exit /b 1
+          type "%LR%\app\VERSION.txt"
+          "%LR%\venv\Scripts\python.exe" -I "%LR%\app\recorder.py" --simulate --no-serial --headless --duration 5 --fps 30 || exit /b 1
+          dir /s "%NOCI_ROOT%\raw"
+
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg xvfb python3-tk
+      - run: pip install -r requirements.txt
+      - run: xvfb-run -a python -m unittest discover -s tests -t . -v
+
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: brew install ffmpeg
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -t . -v

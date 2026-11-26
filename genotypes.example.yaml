@@ -1,0 +1,8 @@
+# 系統と実験者の一覧（例）。初めて起動すると保存先に genotypes.yaml として写されます。
+# 画面の右の「系統と実験者の一覧を直す」から開いて、自分の系統と名前に書き換えてください。
+genotypes:
+  - CS
+  - example-control
+  - example-experimental
+experimenters:
+  - YourName
