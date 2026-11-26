@@ -10,6 +10,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import recorder as r
 
 
+# Windows の Tk はテンキーの名前（KP_0 など）を送れないので、同じ働きの数字と Enter で試す。
+KEY = {k: (f'<KeyPress-{w}>' if sys.platform == 'win32' else f'<KeyPress-{k}>')
+       for k, w in (('KP_0', '0'), ('KP_3', '3'), ('KP_Enter', 'Return'))}
+
+
 def press(win):
     """キーを送る前に画面を前に出す（Windows は前に出ていない画面にキーを渡さない）。"""
     win.focus_force(); win.update()
@@ -103,7 +108,7 @@ class GuiTests(unittest.TestCase):
 
         def press_r(win, root):
             self.assertTrue(any(isinstance(w, tk.Label) and '録画中' in str(w.cget('text')) for w in self.labels(win)))
-            press(win); win.event_generate('<KeyPress-KP_0>')  # テンキーの 0 = 回転
+            press(win); win.event_generate(KEY['KP_0'])  # テンキーの 0 = 回転
 
         def check(win, root):
             metas = [json.loads(p.read_text(encoding='utf-8')) for p in root.glob('raw/*/*.json')]
@@ -117,14 +122,14 @@ class GuiTests(unittest.TestCase):
             self.assertTrue(self.button(win, '■ 停止').enabled)  # 既定で続けて録る：もう次（L02）を録っている
 
         def press_3(win, root):  # テンキーの 3
-            press(win); win.event_generate('<KeyPress-KP_3>')
+            press(win); win.event_generate(KEY['KP_3'])
 
         def auto(win, root):  # 失敗を記録して保存し、自動で次（L03）を録り始めている。止めるのはスペース
             names = sorted(p.name for p in root.glob('raw/*/*.json'))
             self.assertEqual(len(names), 2)
             self.assertTrue(self.button(win, '■ 停止').enabled)
             self.assertTrue(any(isinstance(w, tk.Label) and str(w.cget('text')).startswith('幼虫 L03') for w in self.labels(win)))
-            press(win); win.event_generate('<KeyPress-KP_Enter>')  # テンキーの Enter で停止
+            press(win); win.event_generate(KEY['KP_Enter'])  # テンキーの Enter で停止
 
         def stopped(win, root):
             self.assertEqual(len(list(root.glob('raw/*/*.json'))), 3)
